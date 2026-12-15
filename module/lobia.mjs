@@ -67,6 +67,7 @@ Hooks.once("init", () => {
   // Document classes
   CONFIG.Actor.documentClass = LobiaActor;
   CONFIG.Item.documentClass = LobiaItem;
+  CONFIG.Combat.initiative.formula = "1d20 + @derived.initiative.total";
   allowCompendiumActorCopies();
 
   // Data models (schema per subtype)
