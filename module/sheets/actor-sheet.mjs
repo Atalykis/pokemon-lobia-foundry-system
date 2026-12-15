@@ -686,6 +686,7 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
       .map(entry => `<option value="${esc(entry.move.key)}">${esc(entry.label)}</option>`).join("");
     const choice = await foundry.applications.api.DialogV2.wait({
       window: { title: game.i18n.localize("LOBIA.Sketch.choose") },
+      classes: ["lobia-sketch-dialog"], position: { width: 480 },
       content: `<input type="search" name="query" placeholder="${esc(game.i18n.localize("LOBIA.Sketch.search"))}" autofocus>`
         + `<select name="move" size="10">${options("").replace("<option ", "<option selected ")}</select><div class="lobia-sketch-preview" data-sketch-preview>${card(moves[0]?.move)}</div>`,
       render: (_event, dialog) => {
@@ -708,6 +709,7 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
     if (!move) return;
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize("LOBIA.Sketch.choose") },
+      position: { width: 480 },
       content: `<p>${esc(game.i18n.format("LOBIA.Sketch.confirm", { name: move.name }))}</p>${card(move)}`
     });
     if (confirmed) await this.actor.setSketchMove(branch, node, move.key);
