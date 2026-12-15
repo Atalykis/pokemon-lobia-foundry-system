@@ -1,4 +1,4 @@
-import { resolveOutcome } from "../dice/d100.mjs";
+import { resolveOutcome, rollModeFormula, rollModeHtml } from "../dice/d100.mjs";
 import { TREE_NODES, TREE_NODES_BY_ID } from "../data/tree-template.mjs";
 import { getSkill, getTreeLabels } from "../data/skill-registry.mjs";
 import { measurementsForRoll } from "../data/pokemon-natures.mjs";
@@ -450,9 +450,10 @@ export default class LobiaActor extends Actor {
    * @param {string} statKey            The stat key, e.g. "attaque".
    * @param {object} [options]
    * @param {number} [options.modifier] A flat situational modifier added to the target value.
+   * @param {"normal"|"advantage"|"disadvantage"} [options.mode] Advantage keeps the lowest of 2d100, Disadvantage the highest.
    * @returns {Promise<Roll>}
    */
-  async rollStat(statKey, { modifier = 0 } = {}) {
+  async rollStat(statKey, { modifier = 0, mode = "normal" } = {}) {
     const stat = this.system.stats?.[statKey];
     if (!stat) {
       ui.notifications.warn(`Lobia | Unknown stat "${statKey}"`);
@@ -477,10 +478,10 @@ export default class LobiaActor extends Actor {
       game.i18n.localize(`LOBIA.CombatStyle.${style}`))}: ${foundry.utils.escapeHTML(
       game.i18n.localize(`LOBIA.CombatStyle.${style}Hint`))}</div>`;
 
-    const roll = await new Roll("1d100").evaluate();
+    const roll = await new Roll(rollModeFormula(mode)).evaluate();
     const outcome = resolveOutcome(roll.total, target);
 
-    const rollHtml = await roll.render();
+    const rollHtml = rollModeHtml(roll, mode) + await roll.render();
     const content = `
       <div class="lobia-roll outcome-${outcome}">
         <div class="lobia-roll-header">

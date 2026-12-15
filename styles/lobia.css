@@ -1091,6 +1091,11 @@ span.lobia-idvalue { display: flex; align-items: center; justify-content: flex-e
   padding: 0.2rem;
   border-radius: 4px;
 }
+.lobia-roll-mode { display: flex; justify-content: space-between; margin-bottom: 0.3rem; font-weight: 600; }
+.lobia-roll-mode.mode-advantage span:first-child { color: #2e7d32; }
+.lobia-roll-mode.mode-disadvantage span:first-child { color: #b71c1c; }
+.lobia-roll-die.kept { font-size: 1.1em; }
+.lobia-roll-die.dropped { opacity: 0.5; }
 .lobia-roll-style { margin-top: 0.4rem; font-size: 0.78rem; font-style: italic; }
 .lobia-roll.outcome-critSuccess .lobia-roll-outcome { background: #1e7a34; color: #fff; }
 .lobia-roll.outcome-success     .lobia-roll-outcome { background: #2e7d32; color: #fff; opacity: 0.85; }

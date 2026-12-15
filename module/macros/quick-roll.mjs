@@ -1,5 +1,6 @@
 /** Hotbar-accessible stat checks and optional damage for the selected Lobia token. */
 import { combatStyleDamageFormula } from "../data/combat-styles.mjs";
+import { ROLL_MODES } from "../dice/d100.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const tr = key => game.i18n.localize(`LOBIA.QuickRoll.${key}`);
@@ -79,6 +80,8 @@ export async function quickRoll(scope = {}) {
     content: `<div class="lobia-quick-roll-fields">`
       + `<label>${esc(tr("quantity"))}<input name="quantity" type="number" min="1" max="20" step="1" value="1"></label>`
       + `<label>${esc(tr("situational"))}<input name="modifier" type="number" step="1" value="0"></label>`
+      + `<label>${esc(tr("mode"))}<select name="mode">${Object.keys(ROLL_MODES).map(mode =>
+        `<option value="${mode}">${esc(game.i18n.localize(`LOBIA.RollMode.${mode}`))}</option>`).join("")}</select></label>`
       + `</div>`,
     buttons: stats.map(key => ({
       action: key, label: game.i18n.localize(`LOBIA.Stat.${key}`),
@@ -89,13 +92,14 @@ export async function quickRoll(scope = {}) {
           if (quantity !== null) ui.notifications.warn(tr("invalidModifier"));
           return null;
         }
-        return { key, quantity, modifier };
+        const mode = button.form.elements.mode?.value;
+        return { key, quantity, modifier, mode: Object.hasOwn(ROLL_MODES, mode) ? mode : "normal" };
       }
     }))
   });
   if (!selection || typeof selection !== "object") return null;
   for (let i = 0; i < selection.quantity; i++) {
-    await actor.rollStat(selection.key, { modifier: selection.modifier });
+    await actor.rollStat(selection.key, { modifier: selection.modifier, mode: selection.mode });
   }
   const wantsDamage = await DialogV2.confirm({
     window: { title: tr("damageTitle") },
