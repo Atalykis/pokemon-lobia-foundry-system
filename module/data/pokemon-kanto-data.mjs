@@ -11395,7 +11395,7 @@ export const POKEDEX_FAMILIES = {
         }
       },
       {
-        "id": "porygon-2",
+        "id": "porygon-2-1",
         "species": "Porygon 2",
         "labels": {
           "root": "Etincelle",

@@ -32,6 +32,10 @@ const speciesKey = name => {
 };
 const slug = value => String(value).toLocaleLowerCase("fr").normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const branchId = (name, index, count) => {
+  const base = slug(name);
+  return count === 1 && !/-\d+$/.test(base) ? base : `${base}-${index + 1}`;
+};
 const talents = new Map(TALENT_CATALOGUE.map(item => [simplify(item.name), item.key]));
 const TYPE_KEYS = {
   combat: "combat", dragon: "dragon", eau: "eau", electrique: "electrik", fee: "fee",
@@ -257,7 +261,7 @@ try {
         species[key].division = {
           size: 5,
           roles: Object.fromEntries(availableTreeColumns.map((column, index) => {
-            const id = `${slug(name)}-${index + 1}`;
+            const id = branchId(name, index, availableTreeColumns.length);
             const heading = headingColumn(column);
             const baseRow = treeRow(row, index);
             const sourceImage = imageByRole.get(`${baseRow}:${index % 2 ? 7 : 1}`);
@@ -285,8 +289,10 @@ try {
           notes.root = [headingRemark, notes.root].filter(Boolean).join("\n");
           commentCount++;
         }
-        const id = availableTreeColumns.length === 1 ? slug(name)
-          : `${slug(name)}-${index + 1}`;
+        const id = branchId(name, index, availableTreeColumns.length);
+        if (family.branches.some(branch => branch.id === id)) {
+          throw new Error(`Duplicate branch id ${id} in family ${familyId}`);
+        }
         family.branches.push({ id, species: name,
           ...(divighost ? { title: species[key].division.roles[id].name, divisionRole: id } : {}), labels,
           ...(Object.keys(notes).length ? { notes } : {}) });

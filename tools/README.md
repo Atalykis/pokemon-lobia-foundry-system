@@ -229,6 +229,7 @@ hooks. They catch the failure modes that look like "nothing happened" in the bro
 | `pokemontreecheck.mjs` | Kanto family topology, paid roots, root-comment-based exclusive trees (Debugant) vs shared forked trees (Mystherbe), alternate move label, points/bonuses and cascade refund. |
 | `pokemonmaincheck.mjs` | Nature, one-die measurements/Dominant, independent shiny d100, and Principal rendering. |
 | `pokedexsourcecheck.mjs` | Independent comparison of all 181 species, 309 branches, 3,090 node labels and 324 tree comments with the original Kanto workbook. |
+| `branchidcheck.mjs` | Every branch id is unique across all generated Pokédex data (unlocks, HP rolls, CT slots and PP Max are keyed by it). |
 | `pokemontemplatecheck.mjs` | Bundled Pokémon pack: populate 181 Kanto workbook species, preserve copied actors, idempotence and re-locking. |
 
 ```sh
