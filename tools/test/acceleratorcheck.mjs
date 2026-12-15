@@ -38,7 +38,7 @@ globalThis.Actor = class {
 const { default: LobiaActor } = await import("../../module/documents/actor.mjs");
 const { default: Trainer } = await import("../../module/data/actor-trainer.mjs");
 const { default: Pokemon } = await import("../../module/data/actor-pokemon.mjs");
-const { ppMaxMoveKeys } = await import("../../module/data/accelerators.mjs");
+const { ppMaxNodes } = await import("../../module/data/accelerators.mjs");
 const item = (name, quantity = 1) => ({ id: name, name, type: "objet",
   system: { subcategory: "bonus-accelerateur", quantity },
   async update(changes) { this.system.quantity = changes["system.quantity"]; return this; } });
@@ -116,9 +116,9 @@ const pokemonItems = [item("PP Max"), item("PP Plus"), item("Protéine"), item("
 const pokemon = actor("pokemon", pokemonItems);
 assert.ok(pokemon.availableAcceleratorMoves.some(move => move.name === "Charge"));
 const move = pokemon.availableAcceleratorMoves.find(entry => entry.name === "Charge");
-await pokemon.useAccelerator("PP Max", move.key);
-assert.deepEqual([...ppMaxMoveKeys(pokemon.system.accelerators)], [move.key]);
-assert.equal(ppMaxMoveKeys({ other: { name: "Protéine", moveKey: move.key } }).size, 0);
+await pokemon.useAccelerator("PP Max", { branchId: "test", nodeId: "root" });
+assert.deepEqual(ppMaxNodes(pokemon.system.accelerators), [{ moveKey: move.key, branchId: "test", nodeId: "root" }]);
+assert.equal(ppMaxNodes({ other: { name: "Protéine", moveKey: move.key, branchId: "test", nodeId: "root" } }).length, 0);
 assert.ok(!pokemon.availableAcceleratorMoves.some(entry => entry.key === move.key));
 assert.equal(pokemonItems[0].system.quantity, 0);
 await pokemon.useAccelerator("PP Plus");
@@ -152,8 +152,30 @@ await pokemon.setCtMove("fifth", move.key);
 await pokemon.setCtMove("first", "not-a-move");
 assert.deepEqual(pokemon.system.ctMoves, {});
 await pokemon.removeAccelerator("acc6"); // PP Max grants a move until its entry is removed.
-assert.equal(ppMaxMoveKeys(pokemon.system.accelerators).size, 0);
+assert.equal(ppMaxNodes(pokemon.system.accelerators).length, 0);
 assert.ok(pokemon.availableAcceleratorMoves.some(entry => entry.key === move.key));
+
+// A move repeated across nodes and branches: each PP Max grants exactly one node.
+const repeatItems = [item("PP Max", 3)];
+const repeat = actor("pokemon", repeatItems);
+repeat.system.treeProfile.branches = [
+  { id: "one", species: "Bulbizarre", labels: { root: "Charge", mid1: "Charge" } },
+  { id: "two", species: "Bulbizarre", labels: { root: "Charge" } }];
+const ids = () => repeat.availableAcceleratorMoves.map(entry => `${entry.branchId}/${entry.nodeId}`);
+assert.deepEqual(ids(), ["one/root", "one/mid1", "two/root"]);
+repeat.system.accelerators.legacy = { name: "PP Max", moveKey: move.key };
+assert.equal(ppMaxNodes(repeat.system.accelerators).length, 0);
+assert.equal(ids().length, 3);
+await repeat.useAccelerator("PP Max", { moveKey: move.key });
+assert.equal(repeatItems[0].system.quantity, 3);
+await repeat.useAccelerator("PP Max", { branchId: "one", nodeId: "mid1" });
+assert.deepEqual(ppMaxNodes(repeat.system.accelerators), [{ moveKey: move.key, branchId: "one", nodeId: "mid1" }]);
+assert.deepEqual(ids(), ["one/root", "two/root"]);
+await repeat.useAccelerator("PP Max", { branchId: "one", nodeId: "mid1" });
+assert.equal(repeatItems[0].system.quantity, 2);
+await repeat.removeAccelerator("legacy");
+assert.equal(Object.hasOwn(repeat.system.accelerators, "legacy"), false);
+
 pokemon.pack = "lobia.pokemons";
 assert.equal(await pokemon.update({ "system.accelerators.fake": { name: "PP Plus" } }), null);
 assert.equal(await pokemon.removeUnusedAccelerator("PP Plus"), undefined);

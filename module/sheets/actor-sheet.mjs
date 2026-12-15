@@ -10,7 +10,7 @@ import { pokemonMoveTooltip } from "../data/pokemon-move-tooltip.mjs";
 import { rollMetronome } from "../macros/metronome.mjs";
 import { COMBAT_STYLES } from "../data/combat-styles.mjs";
 import { LOBIA_STATUSES, actorStatusEffects, statusName, statusRule } from "../data/statuses.mjs";
-import { acceleratorEffect, ppMaxMoveKeys } from "../data/accelerators.mjs";
+import { acceleratorEffect, ppMaxNodes, ppMaxNodeId } from "../data/accelerators.mjs";
 import { gmNotesFor, saveGmNotes } from "./actor-notes.mjs";
 import { itemTooltip } from "../data/item-tooltip.mjs";
 
@@ -406,7 +406,8 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
           canEdit: this.actor.isOwner && !context.isPokemonTemplate };
       });
       const learnedMoves = new Map();
-      const ppMaxMoves = ppMaxMoveKeys(sys.accelerators);
+      const ppMaxGranted = ppMaxNodes(sys.accelerators);
+      const ppMaxNodeSet = new Set(ppMaxGranted.map(node => ppMaxNodeId(node.branchId, node.nodeId)));
       const hpDice = pokemonHpDice(sys.species?.hpFormula || pokemonSpecies(sys.species?.name || this.actor.name)?.hpFormula);
       context.pokemonBranches = sys.treeProfile.branches.map(branch => ({
         id: branch.id,
@@ -443,7 +444,7 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
            const sourceLabel = pokemonTreeLabel(sys.treeProfile, branch, id);
             const move = pokemonMove(sourceLabel);
              const label = move?.name ?? sourceLabel;
-             const ppMaxUnlocked = Boolean(move && ppMaxMoves.has(move.key));
+             const ppMaxUnlocked = Boolean(move && ppMaxNodeSet.has(ppMaxNodeId(branch.id, id)));
             const hpKey = `${branch.id}-${id}`;
             const hpNode = isPokemonHpBonus(sourceLabel);
              const hasHpRoll = Object.hasOwn(sys.pokemonTreeRolls ?? {}, hpKey);
@@ -477,13 +478,16 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
         }))
       }));
       context.pokemonMoves = [...learnedMoves.values()];
-      for (const moveKey of ppMaxMoves) {
-        if (learnedMoves.has(moveKey)) continue;
+      const displayedMoves = new Set(learnedMoves.keys());
+      for (const { moveKey, branchId, nodeId } of ppMaxGranted) {
+        if (displayedMoves.has(moveKey)) continue;
+        const branch = sys.treeProfile.branches.find(entry => entry.id === branchId);
         const move = getPokemonMoves().find(move => move.key === moveKey);
-        if (move) context.pokemonMoves.push({ ...move,
-          cardHtml: moveCard(move, move.name, game.i18n.localize("LOBIA.Accelerator.ppMax"), false) });
+        if (!branch || !move) continue;
+        displayedMoves.add(moveKey);
+        context.pokemonMoves.push({ ...move, cardHtml: moveCard(move, move.name,
+          [branch.notes?.[nodeId], game.i18n.localize("LOBIA.Accelerator.ppMax")].filter(Boolean).join(" — "), false) });
       }
-      const displayedMoves = new Set([...learnedMoves.keys(), ...ppMaxMoves]);
       for (const slot of context.ctSlots) {
         const move = catalogueMoves.get(sys.ctMoves?.[slot.branch]);
         if (!move || displayedMoves.has(move.key)) continue;
@@ -585,23 +589,27 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
   static async #onUseAccelerator(event, target) {
     const item = this.actor.items.get(target.dataset.itemId);
     if (!acceleratorEffect(item)) return;
-    let moveKey = null;
+    let node = null;
     if (item.name === "PP Max") {
       const moves = this.actor.availableAcceleratorMoves;
       if (!moves.length) {
         ui.notifications.warn(game.i18n.localize("LOBIA.Accelerator.noMoves"));
         return;
       }
-      moveKey = await foundry.applications.api.DialogV2.wait({
+      const repeated = new Set(moves.filter((move, index) => moves.findIndex(other => other.key === move.key) !== index)
+        .map(move => move.key));
+      const choice = await foundry.applications.api.DialogV2.wait({
         window: { title: game.i18n.localize("LOBIA.Accelerator.chooseMove") },
-        content: `<select name="move">${moves.map(move => `<option value="${foundry.utils.escapeHTML(move.key)}">${foundry.utils.escapeHTML(move.name)}</option>`).join("")}</select>`,
+        content: `<select name="move">${moves.map((move, index) => `<option value="${index}">${foundry.utils.escapeHTML(repeated.has(move.key) ? `${move.name} — ${move.branchTitle} (${move.nodeId})` : move.name)}</option>`).join("")}</select>`,
         buttons: [{ action: "choose", label: game.i18n.localize("LOBIA.Accelerator.use"),
           callback: (_event, button) => button.form.elements.move.value },
         { action: "cancel", label: game.i18n.localize("Cancel") }]
       });
-      if (!moveKey) return;
+      if (choice === null || choice === undefined) return;
+      node = moves[Number(choice)];
+      if (!node) return;
     }
-    await this.actor.useAccelerator(item.id, moveKey);
+    await this.actor.useAccelerator(item.id, node);
   }
 
   static async #onChooseCtMove(event, target) {

@@ -18,7 +18,11 @@ export const ACCELERATORS = Object.freeze({
 export const acceleratorEffect = item => item?.type === "objet"
   && item.system?.subcategory === "bonus-accelerateur" ? ACCELERATORS[item.name] ?? null : null;
 
-export function ppMaxMoveKeys(accelerators) {
-  return new Set(Object.values(accelerators ?? {}).filter(entry => entry?.name === "PP Max" && entry.moveKey)
-    .map(entry => entry.moveKey));
+/** PP Max grants one tree node; legacy entries without a node are ignored. */
+export function ppMaxNodes(accelerators) {
+  return Object.values(accelerators ?? {})
+    .filter(entry => entry?.name === "PP Max" && entry.moveKey && entry.branchId && entry.nodeId)
+    .map(entry => ({ moveKey: entry.moveKey, branchId: entry.branchId, nodeId: entry.nodeId }));
 }
+
+export const ppMaxNodeId = (branchId, nodeId) => `${branchId}\u0000${nodeId}`;

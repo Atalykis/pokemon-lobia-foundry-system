@@ -8,7 +8,7 @@ import { pokemonSpecies } from "../data/pokemon-species.mjs";
 import { DIVISION_SLOTS, divisionBranchId } from "../data/pokemon-division.mjs";
 import { isPokemonHpBonus, pokemonHpDice } from "../data/pokemon-hp.mjs";
 import { LOBIA_STATUSES_BY_KEY, statusName, statusRule } from "../data/statuses.mjs";
-import { acceleratorEffect, ppMaxMoveKeys } from "../data/accelerators.mjs";
+import { acceleratorEffect, ppMaxNodes, ppMaxNodeId } from "../data/accelerators.mjs";
 import { getPokemonMoves, pokemonMove } from "../data/pokemon-moves.mjs";
 
 const treeRollKey = (branch, nodeId) => `${branch}-${nodeId}`;
@@ -340,19 +340,22 @@ export default class LobiaActor extends Actor {
     return item.delete();
   }
 
-  /** Moves present in this Pokémon's evolution branches, regardless of position or prerequisites. */
+  /** Tree nodes holding a move, one entry per node, that no PP Max has been spent on yet. */
   get availableAcceleratorMoves() {
     if (this.type !== "pokemon") return [];
-    const moves = new Map();
+    const granted = new Set(ppMaxNodes(this.system.accelerators).map(node => ppMaxNodeId(node.branchId, node.nodeId)));
+    const nodes = [];
     for (const branch of this.system.treeProfile.branches) {
       if (!branch.species) continue;
       for (const nodeId of Object.keys(POKEMON_TREE_NODES)) {
         const move = pokemonMove(pokemonTreeLabel(this.system.treeProfile, branch, nodeId));
-        if (move) moves.set(move.key, move);
+        if (move && !granted.has(ppMaxNodeId(branch.id, nodeId))) {
+          nodes.push({ ...move, moveKey: move.key, branchId: branch.id, nodeId,
+            branchTitle: branch.title || branch.species });
+        }
       }
     }
-    const granted = ppMaxMoveKeys(this.system.accelerators);
-    return [...moves.values()].filter(move => !granted.has(move.key));
+    return nodes;
   }
 
   /** Assign or clear a CT capacity on one of the four regular evolution trees. */
@@ -367,7 +370,7 @@ export default class LobiaActor extends Actor {
   }
 
   /** Consume one carried accelerator and permanently bank its effect (maximum five). */
-  async useAccelerator(itemId, moveKey = null) {
+  async useAccelerator(itemId, target = null) {
     if (!["trainer", "pokemon"].includes(this.type) || this.pack || !this.isOwner || this.#acceleratorBusy) return;
     const item = this.items.get(itemId);
     const effect = acceleratorEffect(item);
@@ -376,7 +379,9 @@ export default class LobiaActor extends Actor {
       ui.notifications.warn(game.i18n.localize("LOBIA.Accelerator.limit"));
       return;
     }
-    if (effect.move && (this.type !== "pokemon" || !this.availableAcceleratorMoves.some(move => move.key === moveKey))) {
+    const node = effect.move && this.type === "pokemon" ? this.availableAcceleratorMoves
+      .find(entry => entry.branchId === target?.branchId && entry.nodeId === target?.nodeId) : null;
+    if (effect.move && !node) {
       ui.notifications.warn(game.i18n.localize("LOBIA.Accelerator.chooseMove"));
       return;
     }
@@ -390,7 +395,8 @@ export default class LobiaActor extends Actor {
     this.#acceleratorBusy = true;
     try {
       const roll = dice ? await new Roll(dice).evaluate() : null;
-      const entry = { name: item.name, ...(moveKey ? { moveKey } : {}),
+      const entry = { name: item.name,
+        ...(node ? { moveKey: node.moveKey, branchId: node.branchId, nodeId: node.nodeId } : {}),
         ...(roll ? { hp: roll.total } : {}) };
       const updates = { [`system.accelerators.${foundry.utils.randomID()}`]: entry };
       if (roll) {
