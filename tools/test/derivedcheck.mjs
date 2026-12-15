@@ -31,14 +31,14 @@ const actor = new FakeTrainer({
 });
 actor.prepareDerivedData();
 
-console.log("defense: base 55 + mod 20 = total", actor.stats.defense.total);
+console.log("defense: base 55 + mod 20 = total", actor.stats.defense.total, "(expect 75)");
 const d = actor.derived;
 const row = (k) => `${k.padEnd(11)} base ${String(d[k].base).padStart(2)}  bonus ${String(d[k].bonus).padStart(2)}  mod ${String(d[k].mod).padStart(2)}  total ${d[k].total}`;
 for (const k of Base.DERIVED_KEYS) console.log(row(k));
 
 console.log("\nchecks:");
-console.log("  armure base = trunc(75/10) = 7 :", d.armure.base === 7);
-console.log("  armure total = 7 + 0 + 3 = 10  :", d.armure.total === 10);
+console.log("  armure base ignores Modif.: trunc(55/10) = 5 :", d.armure.base === 5);
+console.log("  armure total = 5 + 0 + 3 = 8  :", d.armure.total === 8);
 console.log("  initiative base = trunc(35/10)*2 = 6 :", d.initiative.base === 6);
 console.log("  initiative total = 6 + 0 - 1 = 5     :", d.initiative.total === 5);
 
@@ -48,7 +48,7 @@ for (const k of Base.DERIVED_KEYS) {
   v.bonus += (k === "armure" ? 1 : 0);
   v.total = v.base + v.bonus + v.mod;
 }
-console.log("  armure with +1 tree bonus = 7+1+3 = 11 :", actor.derived.armure.total === 11);
+console.log("  armure with +1 tree bonus = 5+1+3 = 9 :", actor.derived.armure.total === 9);
 console.log("  a zero mod leaves total = base+bonus    :", actor.derived.physique.total === actor.derived.physique.base);
 
 // Exercise the real Trainer classifier: strong modifiers grant +2; defensive and

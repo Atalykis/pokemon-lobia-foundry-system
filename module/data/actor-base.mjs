@@ -121,24 +121,16 @@ export default class LobiaActorBase extends foundry.abstract.TypeDataModel {
     this.hp.bonus = 0;
     this.hp.max = this.hp.base;
 
-    // Automatic style bonuses last only while this stance is active; the stored score is unchanged.
+    // Bonus = automatic, permanent bonuses (subclasses add Nature and Divighost).
+    // Style lasts only while the stance is active and applies to the total alone.
     this.combatStyleEffects = combatStyleEffects(this.combatStyle);
     for (const [key, stat] of Object.entries(this.stats)) {
       stat.acceleratorBonus = this.acceleratorBonuses.stats[key] ?? 0;
       stat.styleBonus = this.combatStyleEffects.stats[key] ?? 0;
-      stat.total = (stat.base ?? 0) + (stat.mod ?? 0) + stat.acceleratorBonus + stat.styleBonus;
+      stat.bonus = stat.acceleratorBonus;
+      stat.total = (stat.base ?? 0) + stat.bonus + (stat.mod ?? 0) + stat.styleBonus;
     }
-
-    // Derived values read the effective totals, so stat modifiers propagate.
-    const s = this.stats;
-    const t = Math.trunc;
-    const computed = {
-      armure: t(s.defense.total / 10),
-      barriere: t(s.defenseSpeciale.total / 10),
-      initiative: t(s.vitesse.total / 10) * 2,
-      physique: t(s.attaque.total / 10),
-      special: t(s.attaqueSpeciale.total / 10)
-    };
+    const computed = this.statDerivedBases();
 
     // base  = computed from the stats
     // bonus = granted automatically (the Trainer's unlocked tree nodes)
@@ -156,6 +148,19 @@ export default class LobiaActorBase extends foundry.abstract.TypeDataModel {
       res.bonus = 0;
       res.total = res.max;
     }
+  }
+
+  /** Derived values read Base + Bonus only: manual modifiers and Style do not propagate. */
+  statDerivedBases() {
+    const score = key => (this.stats[key].base ?? 0) + (this.stats[key].bonus ?? 0);
+    const t = Math.trunc;
+    return {
+      armure: t(score("defense") / 10),
+      barriere: t(score("defenseSpeciale") / 10),
+      initiative: t(score("vitesse") / 10) * 2,
+      physique: t(score("attaque") / 10),
+      special: t(score("attaqueSpeciale") / 10)
+    };
   }
 
   get acceleratorCount() { return Object.keys(this.accelerators ?? {}).length; }

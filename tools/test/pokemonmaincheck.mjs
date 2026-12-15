@@ -199,16 +199,15 @@ assert.ok(!output.includes('name="system.identity.averageSize"'));
 assert.ok(!output.includes('data-action="applyPokemonSpecies"'));
 const statOutput = Handlebars.compile(fs.readFileSync("templates/actor/parts/stat-block.hbs", "utf8"))({
   statGroups: [[{
-    key: "attaque", label: "Attaque", base: 65, mod: 0,
-    effectiveBase: 75, natureClass: "has-bonus", baseTooltip: "Base 65 + nature 10",
-    statTooltip: "Roll stat — Base 65 + nature 10",
-    hasAutomaticBonus: true, total: 75, modClass: "zero"
+    key: "attaque", label: "Attaque", base: 65, bonus: 10, mod: 2, total: 102,
+    bonusClass: "has-bonus", bonusTooltip: "Nature +10",
+    totalClass: "has-style", styleLabel: "+25", totalTooltip: "Base 65 + bonus 10 + modif. 2 · style +25",
+    statTooltip: "Roll stat — Base 65 + bonus 10 + modif. 2 · style +25", modClass: "pos"
   }]], statBaseTotal: 65
 });
-assert.ok(statOutput.includes("system.stats.attaque.mod"));
-assert.ok(statOutput.includes('class="lobia-derived-base has-bonus"'));
-assert.ok(statOutput.includes("Base 65 + nature 10"));
-assert.ok(statOutput.includes('data-tooltip="Roll stat — Base 65 + nature 10"'));
-assert.ok(!statOutput.includes('name="system.stats.attaque.base"'));
-assert.ok(statOutput.includes('class="lobia-stat-total">75'));
+assert.ok(statOutput.includes('name="system.stats.attaque.base" value="65"'));
+assert.ok(statOutput.includes('name="system.stats.attaque.mod" value="2"'));
+assert.ok(/class="lobia-derived-base has-bonus"\s+data-tooltip="Nature \+10">10</.test(statOutput));
+assert.ok(statOutput.includes('data-tooltip="Roll stat — Base 65 + bonus 10 + modif. 2 · style +25"'));
+assert.ok(/class="lobia-stat-total has-style"\s+data-tooltip="Base 65 \+ bonus 10 \+ modif. 2 · style \+25" data-style="\+25">102</.test(statOutput));
 console.log("Pokémon nature table, stat effects, measurements and Principal template: OK");

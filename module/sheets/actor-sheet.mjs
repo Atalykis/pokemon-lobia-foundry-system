@@ -192,35 +192,36 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
     context.statusLevelChoices = Object.fromEntries([1, 2, 3, 4]
       .map(level => [level, game.i18n.format("LOBIA.Status.level", { level })]));
 
-    // Each stat renders as Base + Modifier = Total. `total` is computed, never edited.
+    // Each stat renders as Base + Bonus + Modif. = Total. Base and Modif. are stored and
+    // editable; Bonus (Nature, Accelerators, Divighost) and Total are computed. The
+    // combat Style bonus applies to the Total only and is flagged there.
+    const signed = n => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
     const stats = Object.entries(sys.stats).map(([key, stat]) => {
       const base = stat.base ?? 0;
       const mod = stat.mod ?? 0;
-      const natureBonus = stat.natureBonus ?? 0;
-      const divisionBonus = stat.divisionBonus ?? 0;
       const styleBonus = stat.styleBonus ?? 0;
-      const acceleratorBonus = stat.acceleratorBonus ?? 0;
-      const autoBonus = natureBonus + styleBonus + acceleratorBonus + divisionBonus;
-      const otherTooltip = styleBonus && natureBonus
-        ? game.i18n.format("LOBIA.CombatStyle.bothBreakdown", { base, nature: natureBonus, style: styleBonus })
-        : styleBonus ? game.i18n.format("LOBIA.CombatStyle.styleBreakdown", { base, style: styleBonus })
-          : natureBonus ? game.i18n.format("LOBIA.Pokemon.natureBreakdown", { base, bonus: natureBonus }) : null;
-      const baseTooltip = acceleratorBonus
-        ? `${otherTooltip ?? base} + ${acceleratorBonus} (${game.i18n.localize("LOBIA.Accelerator.title")})`
-        : otherTooltip;
-      const completeTooltip = divisionBonus
-        ? `${baseTooltip ?? base} ${divisionBonus > 0 ? "+" : "−"} ${Math.abs(divisionBonus)} (${game.i18n.localize("LOBIA.Divighost.title")})`
-        : baseTooltip;
+      const sources = [
+        ["LOBIA.Pokemon.nature", stat.natureBonus ?? 0],
+        ["LOBIA.Accelerator.title", stat.acceleratorBonus ?? 0],
+        ["LOBIA.Divighost.title", stat.divisionBonus ?? 0]
+      ].filter(([, amount]) => amount !== 0);
+      const bonus = stat.bonus ?? sources.reduce((sum, [, amount]) => sum + amount, 0);
+      const total = stat.total ?? (base + bonus + mod + styleBonus);
+      const totalTooltip = styleBonus
+        ? game.i18n.format("LOBIA.StatCol.styleBreakdown", { base, bonus, mod, style: signed(styleBonus) })
+        : null;
       return {
-        key, base, mod,
-        effectiveBase: base + autoBonus,
-        hasAutomaticBonus: autoBonus !== 0 || natureBonus !== 0 || styleBonus !== 0,
-        natureClass: autoBonus < 0 ? "nature-negative" : "has-bonus",
-        baseTooltip: completeTooltip,
-        statTooltip: completeTooltip
-          ? `${game.i18n.localize("LOBIA.RollTooltip")} — ${completeTooltip}`
+        key, base, bonus, mod, total, styleBonus,
+        styleLabel: styleBonus ? signed(styleBonus) : "",
+        bonusTooltip: sources.length
+          ? sources.map(([label, amount]) => `${game.i18n.localize(label)} ${signed(amount)}`).join(", ")
+          : null,
+        bonusClass: bonus < 0 ? "nature-negative" : (sources.length ? "has-bonus" : ""),
+        totalTooltip,
+        totalClass: styleBonus > 0 ? "has-style" : (styleBonus < 0 ? "has-style style-negative" : ""),
+        statTooltip: totalTooltip
+          ? `${game.i18n.localize("LOBIA.RollTooltip")} — ${totalTooltip}`
           : game.i18n.localize("LOBIA.RollTooltip"),
-        total: stat.total ?? (base + mod + autoBonus),
         modClass: mod > 0 ? "pos" : (mod < 0 ? "neg" : "zero"),
         label: game.i18n.localize(`LOBIA.Stat.${key}`)
       };

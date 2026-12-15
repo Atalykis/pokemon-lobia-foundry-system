@@ -124,16 +124,10 @@ export default class LobiaPokemon extends LobiaActorBase {
     for (const [key, stat] of Object.entries(this.stats)) {
       stat.natureBonus = effects[key] ?? 0;
       stat.divisionBonus = (divisionBonuses[key] ?? 0) + levelBonus;
+      stat.bonus += stat.natureBonus + stat.divisionBonus;
       stat.total += stat.natureBonus + stat.divisionBonus;
     }
-    // Derived modifiers use effective stats, including Nature.
-    const derivedFrom = {
-      armure: Math.trunc(this.stats.defense.total / 10),
-      barriere: Math.trunc(this.stats.defenseSpeciale.total / 10),
-      initiative: Math.trunc(this.stats.vitesse.total / 10) * 2,
-      physique: Math.trunc(this.stats.attaque.total / 10),
-      special: Math.trunc(this.stats.attaqueSpeciale.total / 10)
-    };
+    const derivedFrom = this.statDerivedBases();
     for (const [key, base] of Object.entries(derivedFrom)) {
       this.derived[key].base = base;
       this.derived[key].total = base + this.derived[key].bonus + this.derived[key].mod;

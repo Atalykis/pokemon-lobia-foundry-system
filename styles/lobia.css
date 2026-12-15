@@ -739,6 +739,36 @@ span.lobia-idvalue { display: flex; align-items: center; justify-content: flex-e
 }
 .lobia-statcell-total .lobia-statcell-label { opacity: 0.8; }
 
+/* Stat cards carry four cells (Base + Bonus + Modif. = Total): slightly
+   narrower cells keep three cards per row at the default sheet width. */
+.lobia-stats .lobia-statcards { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.lobia-stats .lobia-statcell,
+.lobia-stats .lobia-statcell input,
+.lobia-stats .lobia-stat-total,
+.lobia-stats .lobia-derived-base { min-width: 2.6rem; }
+
+/* Combat Style applies to the Total only: ring it and badge the amount. */
+.lobia-stat-total.has-style {
+  position: relative;
+  cursor: help;
+  box-shadow: 0 0 0 2px #e08a1e;
+}
+.lobia-stat-total.has-style.style-negative { box-shadow: 0 0 0 2px #b3402f; }
+.lobia-stat-total.has-style::after {
+  content: attr(data-style);
+  position: absolute;
+  top: -0.55rem;
+  right: -0.45rem;
+  padding: 0 0.2rem;
+  border-radius: 4px;
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 0.85rem;
+  color: #fff;
+  background: #e08a1e;
+}
+.lobia-stat-total.has-style.style-negative::after { background: #b3402f; }
+
 /* Derived cards reuse the stat-card chrome; only the grid is tighter and the
    name is a label rather than a roll link. */
 .lobia-derived .lobia-section-head,

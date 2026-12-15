@@ -1,4 +1,5 @@
-{{! Stat block — one card per stat: Base + Modif. = Total (total is computed, never editable). }}
+{{! Stat block — one card per stat: Base + Bonus + Modif. = Total. Bonus and Total are computed;
+    the combat Style bonus is applied to the Total only and flagged on it. }}
 {{! Groups (battle stats / trainer stats) are separated by a plain hairline, no heading. }}
 <section class="lobia-stats">
   <div class="lobia-section-head">
@@ -21,12 +22,16 @@
         <div class="lobia-statcard-row">
           <div class="lobia-statcell">
             <span class="lobia-statcell-label">{{localize "LOBIA.StatCol.base"}}</span>
-            {{#if this.hasAutomaticBonus}}
-            <span class="lobia-derived-base {{this.natureClass}}" data-tooltip="{{this.baseTooltip}}">{{this.effectiveBase}}</span>
-            {{else}}
             <input type="number" min="0" max="100" step="1"
                    name="system.stats.{{this.key}}.base" value="{{this.base}}">
-            {{/if}}
+          </div>
+
+          <span class="lobia-statop">+</span>
+
+          <div class="lobia-statcell">
+            <span class="lobia-statcell-label">{{localize "LOBIA.StatCol.bonus"}}</span>
+            <span class="lobia-derived-base {{this.bonusClass}}"
+                  {{#if this.bonusTooltip}}data-tooltip="{{this.bonusTooltip}}"{{/if}}>{{this.bonus}}</span>
           </div>
 
           <span class="lobia-statop">+</span>
@@ -41,7 +46,8 @@
 
           <div class="lobia-statcell lobia-statcell-total">
             <span class="lobia-statcell-label">{{localize "LOBIA.StatCol.total"}}</span>
-            <span class="lobia-stat-total">{{this.total}}</span>
+            <span class="lobia-stat-total {{this.totalClass}}"
+                  {{#if this.totalTooltip}}data-tooltip="{{this.totalTooltip}}" data-style="{{this.styleLabel}}"{{/if}}>{{this.total}}</span>
           </div>
         </div>
       </div>

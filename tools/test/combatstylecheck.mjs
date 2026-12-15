@@ -34,7 +34,7 @@ const trainer = new Trainer();
 prepare(trainer);
 assert.equal(trainer.stats.attaque.total, 90);
 assert.equal(trainer.stats.defense.total, 30);
-assert.equal(trainer.derived.armure.total, 3);
+assert.equal(trainer.derived.armure.total, 5); // Style stays out of derived values
 assert.equal(trainer.stats.charisme.styleBonus, 0);
 trainer.combatStyle = "devastateur";
 trainer.prepareDerivedData();
@@ -52,7 +52,8 @@ prepare(pokemon);
 assert.equal(pokemon.stats.attaque.total, 100); // +25 style, +10 Nature
 assert.equal(pokemon.stats.attaque.styleBonus, 25);
 assert.equal(pokemon.stats.defense.total, 30);
-assert.equal(pokemon.derived.physique.total, 10);
+assert.equal(pokemon.stats.attaque.bonus, 10); // Nature only, Style excluded
+assert.equal(pokemon.derived.physique.total, 7); // Base 65 + Bonus 10
 pokemon.combatStyle = "neutre";
 pokemon.prepareDerivedData();
 assert.equal(pokemon.stats.attaque.total, 75);
