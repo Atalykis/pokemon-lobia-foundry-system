@@ -128,6 +128,11 @@ assert.ok(!movesTab.includes('class="lobia-pokemon-move-group"'));
 assert.ok(!movesTab.includes("Attaque basique"));
 assert.ok(movesTab.includes("Sprint &amp; contact<br>&lt;unsafe&gt;"));
 assert.ok(movesTab.includes("1D8"));
+const sketchTab = movesTemplate({ tab: { group: "sheet", id: "moves" }, pokemonMoves: [
+  { cardHtml: flatCard, sketch: { branch: "q1", node: "root", copied: false } },
+  { cardHtml: flatCard, sketch: { branch: "q1", node: "mid1", copied: true } }, { cardHtml: flatCard }] });
+assert.equal((sketchTab.match(/data-action="chooseSketchMove" data-branch="q1" data-node="root"/g) ?? []).length, 1);
+assert.equal((sketchTab.match(/data-action="resetSketchMove" data-branch="q1" data-node="mid1"/g) ?? []).length, 1);
 const emptyMovesTab = movesTemplate({ tab: { group: "sheet", id: "moves" }, pokemonMoves: [] });
 assert.ok(emptyMovesTab.includes("Aucune capacité débloquée"));
 console.log("Pokémon moves tab: flat hover-style cards and empty state: true");

@@ -949,6 +949,7 @@ span.lobia-idvalue { display: flex; align-items: center; justify-content: flex-e
   cursor: pointer;
 }
 .lobia-metronome-result .lobia-move-tip { margin-top: 0.4rem; }
+.lobia-sketch-preview .lobia-move-tip { margin-top: 0.4rem; }
 .lobia-tree-future .lobia-node.status-unlocked { background: #3a4a63; border-color: #777; }
 .lobia-node.lobia-node-restricted { opacity: 0.45; }
 .lobia-tree-future:has(.lobia-node-pp-max) { opacity: 1; }

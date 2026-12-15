@@ -180,6 +180,32 @@ assert.equal(repeatItems[0].system.quantity, 2);
 await repeat.removeAccelerator("legacy");
 assert.equal(Object.hasOwn(repeat.system.accelerators, "legacy"), false);
 
+// Each Gribouille node, unlocked or granted by PP Max, copies its own move.
+const sketchItems = [item("PP Max")];
+const sketch = actor("pokemon", sketchItems);
+sketch.system.treeProfile.branches = [
+  { id: "q1", species: "Queulorior", labels: { root: "Gribouille", mid1: "Gribouille" } }];
+sketch.system.pokemonTrees = { q1: { root: true } };
+sketch.system.sketchMoves = {};
+assert.equal(sketch.grantsSketch("q1", "root"), true);
+assert.equal(sketch.grantsSketch("q1", "mid1"), false);
+await sketch.setSketchMove("q1", "mid1", move.key);
+assert.deepEqual(sketch.system.sketchMoves, {});
+await sketch.setSketchMove("q1", "root", "normal-gribouille");
+await sketch.setSketchMove("q1", "root", "not-a-move");
+assert.deepEqual(sketch.system.sketchMoves, {});
+await sketch.setSketchMove("q1", "root", move.key);
+assert.deepEqual(sketch.system.sketchMoves, { "q1-root": move.key });
+await sketch.useAccelerator("PP Max", { branchId: "q1", nodeId: "mid1" });
+assert.equal(sketch.grantsSketch("q1", "mid1"), true);
+await sketch.setSketchMove("q1", "mid1", move.key);
+assert.equal(sketch.system.sketchMoves["q1-mid1"], move.key);
+await sketch.setSketchMove("q1", "root", "");
+assert.deepEqual(sketch.system.sketchMoves, { "q1-mid1": move.key });
+sketch.isOwner = false;
+await sketch.setSketchMove("q1", "root", move.key);
+assert.deepEqual(sketch.system.sketchMoves, { "q1-mid1": move.key });
+
 pokemon.pack = "lobia.pokemons";
 assert.equal(await pokemon.update({ "system.accelerators.fake": { name: "PP Plus" } }), null);
 assert.equal(await pokemon.removeUnusedAccelerator("PP Plus"), undefined);
@@ -204,4 +230,4 @@ await failed.useAccelerator("Calcium");
 assert.equal(failingItem.system.quantity, 1);
 assert.equal(failed.system.acceleratorCount, 0);
 assert.equal((await trainer.useAccelerator("PP Max", move.key)), undefined);
-console.log("Accelerators: HP roll, stacked stats, tree points, PP Max, inventory and five-use limit: OK");
+console.log("Accelerators: HP roll, stacked stats, tree points, PP Max, Gribouille, inventory and five-use limit: OK");

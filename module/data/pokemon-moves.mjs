@@ -15,6 +15,7 @@ function indexMoves() {
 }
 indexMoves();
 
+export const SKETCH_MOVE_KEY = "normal-gribouille";
 export const getPokemonMoves = () => moves;
 export function setPokemonMoves(documents) {
   moves = documents.filter(doc => doc.type === "capacite").map(doc => ({

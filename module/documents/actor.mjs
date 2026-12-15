@@ -3,13 +3,13 @@ import { TREE_NODES, TREE_NODES_BY_ID } from "../data/tree-template.mjs";
 import { getSkill, getTreeLabels } from "../data/skill-registry.mjs";
 import { measurementsForRoll } from "../data/pokemon-natures.mjs";
 import { natureForRoll } from "../data/nature-registry.mjs";
-import { POKEMON_TREE_NODES, pokemonTreeLabel } from "../data/pokemon-tree.mjs";
+import { POKEMON_TREE_NODES, pokemonNodeOpen, pokemonTreeLabel } from "../data/pokemon-tree.mjs";
 import { pokemonSpecies } from "../data/pokemon-species.mjs";
 import { DIVISION_SLOTS, divisionBranchId } from "../data/pokemon-division.mjs";
 import { isPokemonHpBonus, pokemonHpDice } from "../data/pokemon-hp.mjs";
 import { LOBIA_STATUSES_BY_KEY, statusName, statusRule } from "../data/statuses.mjs";
 import { acceleratorEffect, ppMaxNodes, ppMaxNodeId } from "../data/accelerators.mjs";
-import { getPokemonMoves, pokemonMove } from "../data/pokemon-moves.mjs";
+import { SKETCH_MOVE_KEY, getPokemonMoves, pokemonMove } from "../data/pokemon-moves.mjs";
 
 const treeRollKey = (branch, nodeId) => `${branch}-${nodeId}`;
 
@@ -370,6 +370,29 @@ export default class LobiaActor extends Actor {
     return this.update(moveKey
       ? { [`system.ctMoves.${branchId}`]: moveKey }
       : { [`system.ctMoves.-=${branchId}`]: null });
+  }
+
+  /** Whether a tree node currently gives this Pokémon its own Gribouille, by unlocking or PP Max. */
+  grantsSketch(branchId, nodeId) {
+    if (this.type !== "pokemon") return false;
+    const profile = this.system.treeProfile;
+    const branch = profile.branches.find(entry => entry.id === branchId);
+    if (!branch?.species || !POKEMON_TREE_NODES[nodeId]
+      || pokemonMove(pokemonTreeLabel(profile, branch, nodeId))?.key !== SKETCH_MOVE_KEY) return false;
+    return (this.system.pokemonTrees?.[branchId]?.[nodeId] === true
+      && pokemonNodeOpen(profile, branch, nodeId, this.system.identity.level))
+      || ppMaxNodes(this.system.accelerators).some(node => node.branchId === branchId && node.nodeId === nodeId);
+  }
+
+  /** Replace one Gribouille with a catalogue move, or turn it back into Gribouille with an empty key. */
+  async setSketchMove(branchId, nodeId, moveKey) {
+    if (this.type !== "pokemon" || this.pack || !this.isOwner || !this.grantsSketch(branchId, nodeId)) return;
+    if (moveKey && (moveKey === SKETCH_MOVE_KEY || !getPokemonMoves().some(move => move.key === moveKey))) return;
+    const key = `${branchId}-${nodeId}`;
+    if ((this.system.sketchMoves?.[key] ?? "") === moveKey) return;
+    return this.update(moveKey
+      ? { [`system.sketchMoves.${key}`]: moveKey }
+      : { [`system.sketchMoves.-=${key}`]: null });
   }
 
   /** Consume one carried accelerator and permanently bank its effect (maximum five). */

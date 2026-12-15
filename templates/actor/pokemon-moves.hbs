@@ -2,7 +2,7 @@
   {{#if pokemonMoves.length}}
   <div class="lobia-pokemon-move-list">
     {{#each pokemonMoves}}
-    <article class="lobia-move-card">{{{this.cardHtml}}}{{#if this.isMetronome}}<button type="button" class="lobia-metronome-roll" data-action="rollMetronome"><i class="fa-solid fa-dice-d20"></i> {{localize "LOBIA.Metronome.roll"}}</button>{{/if}}</article>
+    <article class="lobia-move-card">{{{this.cardHtml}}}{{#if this.isMetronome}}<button type="button" class="lobia-metronome-roll" data-action="rollMetronome"><i class="fa-solid fa-dice-d20"></i> {{localize "LOBIA.Metronome.roll"}}</button>{{/if}}{{#if this.sketch}}{{#if this.sketch.copied}}<button type="button" class="lobia-metronome-roll" data-action="resetSketchMove" data-branch="{{this.sketch.branch}}" data-node="{{this.sketch.node}}"><i class="fa-solid fa-rotate-left"></i> {{localize "LOBIA.Sketch.reset"}}</button>{{else}}<button type="button" class="lobia-metronome-roll" data-action="chooseSketchMove" data-branch="{{this.sketch.branch}}" data-node="{{this.sketch.node}}"><i class="fa-solid fa-paintbrush"></i> {{localize "LOBIA.Sketch.choose"}}</button>{{/if}}{{/if}}</article>
     {{/each}}
   </div>
   {{else}}

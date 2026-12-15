@@ -5,7 +5,7 @@ import { POKEMON_TREE_ROWS, pokemonNodeOpen, pokemonTreeLabel } from "../data/po
 import { pokemonSpecies } from "../data/pokemon-species.mjs";
 import { DIVISION_SLOTS } from "../data/pokemon-division.mjs";
 import { isPokemonHpBonus, pokemonHpDice } from "../data/pokemon-hp.mjs";
-import { getPokemonMoves, pokemonMove, pokemonMoveCategory } from "../data/pokemon-moves.mjs";
+import { SKETCH_MOVE_KEY, getPokemonMoves, pokemonMove, pokemonMoveCategory } from "../data/pokemon-moves.mjs";
 import { pokemonMoveTooltip } from "../data/pokemon-move-tooltip.mjs";
 import { rollMetronome } from "../macros/metronome.mjs";
 import { COMBAT_STYLES } from "../data/combat-styles.mjs";
@@ -55,6 +55,8 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
       removeAccelerator: LobiaActorSheet.#onRemoveAccelerator,
       removeUnusedAccelerator: LobiaActorSheet.#onRemoveUnusedAccelerator,
       chooseCtMove: LobiaActorSheet.#onChooseCtMove,
+      chooseSketchMove: LobiaActorSheet.#onChooseSketchMove,
+      resetSketchMove: LobiaActorSheet.#onResetSketchMove,
       openPokemonItem: LobiaActorSheet.#onOpenPokemonItem,
       removePokemonItem: LobiaActorSheet.#onRemovePokemonItem,
       openPokemonItems: LobiaActorSheet.#onOpenPokemonItems,
@@ -406,6 +408,15 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
           canEdit: this.actor.isOwner && !context.isPokemonTemplate };
       });
       const learnedMoves = new Map();
+      const canSketch = this.actor.isOwner && !this.actor.pack && !context.isPokemonTemplate;
+      const sketchEntry = (move, branch, nodeId, note) => {
+        const copied = catalogueMoves.get(sys.sketchMoves?.[`${branch.id}-${nodeId}`]);
+        const shown = copied ?? move;
+        return { ...shown, cardHtml: moveCard(shown, shown.name, copied
+          ? game.i18n.localize("LOBIA.Sketch.copied") : note, false),
+          isMetronome: shown.key === "normal-metronome" && !context.isPokemonTemplate,
+          sketch: canSketch ? { branch: branch.id, node: nodeId, copied: Boolean(copied) } : null };
+      };
       const ppMaxGranted = ppMaxNodes(sys.accelerators);
       const ppMaxNodeSet = new Set(ppMaxGranted.map(node => ppMaxNodeId(node.branchId, node.nodeId)));
       const hpDice = pokemonHpDice(sys.species?.hpFormula || pokemonSpecies(sys.species?.name || this.actor.name)?.hpFormula);
@@ -453,7 +464,9 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
              const moveTooltip = move ? moveCard(move, label, ppMaxUnlocked
                ? [branch.notes?.[id], game.i18n.localize("LOBIA.Accelerator.ppMax")].filter(Boolean).join(" — ")
                : branch.notes?.[id]) : null;
-           if (unlocked && !restricted && move && !learnedMoves.has(move.key)) {
+           if (unlocked && !restricted && move?.key === SKETCH_MOVE_KEY) {
+             learnedMoves.set(`${branch.id}-${id}`, sketchEntry(move, branch, id, branch.notes?.[id]));
+           } else if (unlocked && !restricted && move && !learnedMoves.has(move.key)) {
              learnedMoves.set(move.key, { ...move, cardHtml: moveCard(move, label, branch.notes?.[id], false),
                isMetronome: move.key === "normal-metronome" && !context.isPokemonTemplate });
            }
@@ -480,9 +493,17 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
       context.pokemonMoves = [...learnedMoves.values()];
       const displayedMoves = new Set(learnedMoves.keys());
       for (const { moveKey, branchId, nodeId } of ppMaxGranted) {
-        if (displayedMoves.has(moveKey)) continue;
         const branch = sys.treeProfile.branches.find(entry => entry.id === branchId);
         const move = getPokemonMoves().find(move => move.key === moveKey);
+        if (moveKey === SKETCH_MOVE_KEY) {
+          if (branch && move && !displayedMoves.has(`${branchId}-${nodeId}`)) {
+            displayedMoves.add(`${branchId}-${nodeId}`);
+            context.pokemonMoves.push(sketchEntry(move, branch, nodeId,
+              [branch.notes?.[nodeId], game.i18n.localize("LOBIA.Accelerator.ppMax")].filter(Boolean).join(" — ")));
+          }
+          continue;
+        }
+        if (displayedMoves.has(moveKey)) continue;
         if (!branch || !move) continue;
         displayedMoves.add(moveKey);
         context.pokemonMoves.push({ ...move, cardHtml: moveCard(move, move.name,
@@ -647,6 +668,53 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
       { action: "cancel", label: game.i18n.localize("Cancel"), callback: () => null }]
     });
     if (selection !== null && selection !== undefined) await this.actor.setCtMove(branch, selection);
+  }
+
+  static async #onChooseSketchMove(event, target) {
+    const { branch, node } = target.dataset;
+    if (!this.actor.isOwner || this.actor.pack || !this.actor.grantsSketch(branch, node)) return;
+    const esc = foundry.utils.escapeHTML;
+    const normalize = value => String(value ?? "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const moves = getPokemonMoves().filter(move => move.key !== SKETCH_MOVE_KEY)
+      .map(move => ({ move, label: `${move.name} (${game.i18n.localize(`LOBIA.Type.${move.type}`)})` }))
+      .sort((a, b) => a.move.name.localeCompare(b.move.name, "fr"));
+    const labels = Object.fromEntries(["class", "damage", "difficulty", "contact"]
+      .map(key => [key, game.i18n.localize(`LOBIA.PokemonMoves.${key}`)]));
+    const card = move => move ? pokemonMoveTooltip(move, { name: move.name, typeLabel: game.i18n.localize(`LOBIA.Type.${move.type}`),
+      categoryLabel: pokemonMoveCategory(move.category), labels, escape: esc }) : "";
+    const options = query => moves.filter(entry => normalize(entry.label).includes(normalize(query).trim()))
+      .map(entry => `<option value="${esc(entry.move.key)}">${esc(entry.label)}</option>`).join("");
+    const choice = await foundry.applications.api.DialogV2.wait({
+      window: { title: game.i18n.localize("LOBIA.Sketch.choose") },
+      content: `<input type="search" name="query" placeholder="${esc(game.i18n.localize("LOBIA.Sketch.search"))}" autofocus>`
+        + `<select name="move" size="10">${options("").replace("<option ", "<option selected ")}</select><div class="lobia-sketch-preview" data-sketch-preview>${card(moves[0]?.move)}</div>`,
+      render: (_event, dialog) => {
+        const query = dialog.element.querySelector("input[name=query]");
+        const select = dialog.element.querySelector("select[name=move]");
+        const preview = dialog.element.querySelector("[data-sketch-preview]");
+        const show = () => { preview.innerHTML = card(moves.find(entry => entry.move.key === select.value)?.move); };
+        query?.addEventListener("input", () => {
+          select.innerHTML = options(query.value);
+          select.selectedIndex = 0;
+          show();
+        });
+        select?.addEventListener("change", show);
+      },
+      buttons: [{ action: "choose", label: game.i18n.localize("LOBIA.Sketch.select"), default: true,
+        callback: (_event, button) => button.form.elements.move.value },
+      { action: "cancel", label: game.i18n.localize("Cancel"), callback: () => null }]
+    });
+    const move = choice && moves.find(entry => entry.move.key === choice)?.move;
+    if (!move) return;
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.localize("LOBIA.Sketch.choose") },
+      content: `<p>${esc(game.i18n.format("LOBIA.Sketch.confirm", { name: move.name }))}</p>${card(move)}`
+    });
+    if (confirmed) await this.actor.setSketchMove(branch, node, move.key);
+  }
+
+  static async #onResetSketchMove(event, target) {
+    await this.actor.setSketchMove(target.dataset.branch, target.dataset.node, "");
   }
 
   /** Both actor sheets accept catalogue items dropped onto the accelerator panel. */

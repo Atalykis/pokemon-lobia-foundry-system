@@ -64,6 +64,8 @@ export default class LobiaPokemon extends LobiaActorBase {
     schema.divisionMembers = new fields.ObjectField({ required: false, initial: {} });
     // One freely selected CT move per regular tree, up to four (Dominant excluded).
     schema.ctMoves = new fields.ObjectField({ required: false, initial: {} });
+    // Move copied by each Gribouille tree node, keyed "<branch>-<node>"; absent keys are plain Gribouille.
+    schema.sketchMoves = new fields.ObjectField({ required: false, initial: {} });
     schema.dominantType = new fields.StringField({ required: true, blank: true, initial: "",
       choices: ["", ...Object.keys(LOBIA.types)] });
     // GM-authored branches belong to this actor, independently of the bundled Pokédex.
