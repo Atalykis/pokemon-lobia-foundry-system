@@ -159,10 +159,13 @@ assert.ok(pokemon.availableAcceleratorMoves.some(entry => entry.key === move.key
 const repeatItems = [item("PP Max", 3)];
 const repeat = actor("pokemon", repeatItems);
 repeat.system.treeProfile.branches = [
-  { id: "one", species: "Bulbizarre", labels: { root: "Charge", mid1: "Charge" } },
+  { id: "one", species: "Bulbizarre", labels: { root: "Charge", mid1: "Charge" }, notes: { mid1: "Second" } },
+  { id: "empty", labels: {} },
   { id: "two", species: "Bulbizarre", labels: { root: "Charge" } }];
 const ids = () => repeat.availableAcceleratorMoves.map(entry => `${entry.branchId}/${entry.nodeId}`);
 assert.deepEqual(ids(), ["one/root", "one/mid1", "two/root"]);
+assert.deepEqual(repeat.availableAcceleratorMoves.map(({ branchNumber, step, steps, note }) => [branchNumber, step, steps, note]),
+  [[1, 1, 2, ""], [1, 2, 2, "Second"], [3, 1, 1, ""]]);
 repeat.system.accelerators.legacy = { name: "PP Max", moveKey: move.key };
 assert.equal(ppMaxNodes(repeat.system.accelerators).length, 0);
 assert.equal(ids().length, 3);
@@ -171,6 +174,7 @@ assert.equal(repeatItems[0].system.quantity, 3);
 await repeat.useAccelerator("PP Max", { branchId: "one", nodeId: "mid1" });
 assert.deepEqual(ppMaxNodes(repeat.system.accelerators), [{ moveKey: move.key, branchId: "one", nodeId: "mid1" }]);
 assert.deepEqual(ids(), ["one/root", "two/root"]);
+assert.deepEqual(repeat.availableAcceleratorMoves.map(({ step, steps }) => [step, steps]), [[1, 2], [1, 1]]);
 await repeat.useAccelerator("PP Max", { branchId: "one", nodeId: "mid1" });
 assert.equal(repeatItems[0].system.quantity, 2);
 await repeat.removeAccelerator("legacy");

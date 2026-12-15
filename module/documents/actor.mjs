@@ -345,16 +345,19 @@ export default class LobiaActor extends Actor {
     if (this.type !== "pokemon") return [];
     const granted = new Set(ppMaxNodes(this.system.accelerators).map(node => ppMaxNodeId(node.branchId, node.nodeId)));
     const nodes = [];
-    for (const branch of this.system.treeProfile.branches) {
-      if (!branch.species) continue;
-      for (const nodeId of Object.keys(POKEMON_TREE_NODES)) {
-        const move = pokemonMove(pokemonTreeLabel(this.system.treeProfile, branch, nodeId));
-        if (move && !granted.has(ppMaxNodeId(branch.id, nodeId))) {
-          nodes.push({ ...move, moveKey: move.key, branchId: branch.id, nodeId,
-            branchTitle: branch.title || branch.species });
-        }
+    this.system.treeProfile.branches.forEach((branch, index) => {
+      if (!branch.species) return;
+      const branchMoves = Object.keys(POKEMON_TREE_NODES).map(nodeId => ({ nodeId,
+        move: pokemonMove(pokemonTreeLabel(this.system.treeProfile, branch, nodeId)) })).filter(entry => entry.move);
+      for (const { nodeId, move } of branchMoves) {
+        if (granted.has(ppMaxNodeId(branch.id, nodeId))) continue;
+        const iterations = branchMoves.filter(entry => entry.move.key === move.key);
+        nodes.push({ ...move, moveKey: move.key, branchId: branch.id, nodeId,
+          branchTitle: branch.title || branch.species, branchNumber: index + 1,
+          step: iterations.findIndex(entry => entry.nodeId === nodeId) + 1, steps: iterations.length,
+          note: branch.notes?.[nodeId] ?? "" });
       }
-    }
+    });
     return nodes;
   }
 

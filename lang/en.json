@@ -399,6 +399,8 @@
   "LOBIA.Accelerator.limit": "This character has already used 5 accelerators.",
   "LOBIA.Accelerator.chooseMove": "Choose a move from the evolution tree",
   "LOBIA.Accelerator.noMoves": "No new moves are available in the evolution tree.",
+  "LOBIA.Accelerator.moveTree": "Tree {tree}",
+  "LOBIA.Accelerator.moveTreeStep": "{tree} · step {step}/{steps}",
   "LOBIA.Accelerator.ppMax": "Move unlocked with PP Max",
   "LOBIA.Accelerator.hpRoll": "{name} uses HP Up: +{hp} HP ({dice})",
   "LOBIA.Accelerator.hpBonus": "HP Up",

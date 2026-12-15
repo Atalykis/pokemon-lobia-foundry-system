@@ -399,6 +399,8 @@
   "LOBIA.Accelerator.limit": "Ce personnage a déjà utilisé 5 accélérateurs.",
   "LOBIA.Accelerator.chooseMove": "Choisir une capacité de l'arbre d'évolution",
   "LOBIA.Accelerator.noMoves": "Aucune nouvelle capacité disponible dans l'arbre d'évolution.",
+  "LOBIA.Accelerator.moveTree": "Arbre {tree}",
+  "LOBIA.Accelerator.moveTreeStep": "{tree} · étape {step}/{steps}",
   "LOBIA.Accelerator.ppMax": "Capacité débloquée avec PP Max",
   "LOBIA.Accelerator.hpRoll": "{name} utilise PV Plus : +{hp} PV ({dice})",
   "LOBIA.Accelerator.hpBonus": "PV Plus",

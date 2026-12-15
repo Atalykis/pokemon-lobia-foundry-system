@@ -598,9 +598,26 @@ export default class LobiaActorSheet extends HandlebarsApplicationMixin(ActorShe
       }
       const repeated = new Set(moves.filter((move, index) => moves.findIndex(other => other.key === move.key) !== index)
         .map(move => move.key));
+      const esc = foundry.utils.escapeHTML;
+      const label = move => {
+        if (!repeated.has(move.key)) return move.name;
+        const tree = game.i18n.format("LOBIA.Accelerator.moveTree", { tree: move.branchNumber });
+        return `${move.name} — ${move.steps > 1
+          ? game.i18n.format("LOBIA.Accelerator.moveTreeStep", { tree, step: move.step, steps: move.steps }) : tree}`;
+      };
+      const noteHtml = index => esc(moves[index]?.note ?? "").replace(/\r?\n/g, "<br>");
       const choice = await foundry.applications.api.DialogV2.wait({
         window: { title: game.i18n.localize("LOBIA.Accelerator.chooseMove") },
-        content: `<select name="move">${moves.map((move, index) => `<option value="${index}">${foundry.utils.escapeHTML(repeated.has(move.key) ? `${move.name} — ${move.branchTitle} (${move.nodeId})` : move.name)}</option>`).join("")}</select>`,
+        content: `<select name="move">${moves.map((move, index) => `<option value="${index}">${esc(label(move))}</option>`).join("")}</select>`
+          + `<p class="lobia-tree-note" data-move-note${moves[0].note ? "" : " hidden"}>${noteHtml(0)}</p>`,
+        render: (_event, dialog) => {
+          const select = dialog.element.querySelector("select[name=move]");
+          const note = dialog.element.querySelector("[data-move-note]");
+          select?.addEventListener("change", () => {
+            note.innerHTML = noteHtml(Number(select.value));
+            note.hidden = !note.innerHTML;
+          });
+        },
         buttons: [{ action: "choose", label: game.i18n.localize("LOBIA.Accelerator.use"),
           callback: (_event, button) => button.form.elements.move.value },
         { action: "cancel", label: game.i18n.localize("Cancel") }]
